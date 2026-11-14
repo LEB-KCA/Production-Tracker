@@ -13,6 +13,7 @@
    10. Dialogs
    11. Screenshot (area + landscape layout)
    12. Notepad
+   13. Docked calculator
    ===================================================================== */
 
 
@@ -1398,7 +1399,7 @@ input.no-spinner::-webkit-inner-spin-button {
         position: fixed;
         top: 20px;
         right: 16px;
-        width: min(360px, calc((100vw - 1200px) / 2 - 32px));
+        width: var(--dock-width);
         height: min(calc(100vh - 40px), 640px);
     }
 
@@ -1406,5 +1407,41 @@ input.no-spinner::-webkit-inner-spin-button {
         flex: 1;
         min-height: 0;
         resize: none;
+    }
+}
+
+
+/* =====================================================================
+   13. DOCKED CALCULATOR
+   Same idea as the notepad, on the left. Narrow screens: it stays in the
+   bottom tools. Wide screens: it is fixed in the empty space left of the
+   table and stays on screen while you scroll.
+   --dock-width is shared by both side panels (it is the free space on
+   one side of the 1200px app, minus a gap).
+   ===================================================================== */
+
+@media (min-width: 1640px) {
+    :root {
+        --dock-width: min(360px, calc((100vw - 1200px) / 2 - 32px));
+    }
+
+    .calculator-card {
+        position: fixed;
+        top: 20px;
+        left: 16px;
+        width: var(--dock-width);
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        align-self: auto;
+    }
+
+    /* Keys shrink with the panel instead of overflowing it */
+    .calculator-card .calc-body {
+        max-width: none;
+    }
+
+    .calculator-card .calc-btn {
+        min-width: 0;
+        padding: 12px 0;
     }
 }
