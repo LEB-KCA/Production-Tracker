@@ -58,7 +58,8 @@
         deletedTasks: 'productionTrackerDeletedTasks',
         screenshotLayout: 'productionTrackerScreenshotLayout',
         theme: 'productionTrackerTheme',
-        notes: 'productionTrackerNotes'
+        notes: 'productionTrackerNotes',
+        visibility: 'productionTrackerVisibility'
     });
     const DEBUG_KEY = 'productionTrackerDebug';
 
@@ -280,8 +281,8 @@
     function buildDefaultRows() {
         const rows = [];
 
+        // Whether each task is shown is decided later by restoreVisibility()
         Object.entries(state.customTasks).forEach(([name, settings]) => {
-            state.visibility[name] = true;
             rows.push(createTaskRow(name, settings), createSubtotalRow(name));
         });
 
@@ -417,6 +418,7 @@
 
     function saveProductionData() {
         Store.setJSON(STORAGE_KEYS.data, state.rows);
+        Store.setJSON(STORAGE_KEYS.visibility, state.visibility);
         Store.setRaw(STORAGE_KEYS.overtime, String(state.selectedOT));
 
         const shiftSelector = $('shiftSelector');
@@ -470,26 +472,77 @@
             .map(r => {
                 if (r.timeMode === 'actual') r.rate = CONFIG.actualRate;
 
-                if (r.type === 'special') {
-                    if (!Array.isArray(r.values)) r.values = [];
-                    if (state.visibility[r.task] === undefined) {
-                        state.visibility[r.task] = true;
-                    }
-                }
+                if (r.type === 'special' && !Array.isArray(r.values)) r.values = [];
                 return r;
             });
     }
 
+    // Returns true when saved rows were found (i.e. this is not a first visit).
     function loadSavedProduction() {
         const saved = Store.getJSON(STORAGE_KEYS.data, null);
+        const found = Array.isArray(saved);
 
-        if (Array.isArray(saved)) {
+        if (found) {
             state.rows = normalizeLoadedRows(saved);
             Log.debug('restored rows from storage:', state.rows.length);
         }
 
         const savedOT = Store.getRaw(STORAGE_KEYS.overtime);
         if (savedOT !== null) state.selectedOT = Number(savedOT) || 0;
+
+        return found;
+    }
+
+    function saveVisibility() {
+        Store.setJSON(STORAGE_KEYS.visibility, state.visibility);
+    }
+
+    // Has the user typed anything into this row?
+    function rowHasEntry(row) {
+        if (row.type === 'subtotal') return false;
+
+        const filled = v => {
+            const text = String(v === undefined || v === null ? '' : v).trim();
+            return text !== '' && text !== '0';
+        };
+
+        if (row.type === 'special') return (row.values || []).some(filled);
+
+        return [row.merchant, row.items, row.time].some(filled) || row.status === 'DONE';
+    }
+
+    // Decides which tasks are shown when the app opens.
+    //   - First visit (nothing saved): only the default task (Tag QC).
+    //   - Later visits: exactly what you left on/off last time. Tasks you
+    //     created are NOT forced on.
+    //   - Data saved by an older version (no visibility record): the default
+    //     task plus every task that has something typed in it.
+    function restoreVisibility(hadSavedRows) {
+        const defaults = Object.fromEntries(TASK_TOGGLES.map(t => [t.key, t.visible]));
+
+        const names = new Set([
+            ...BUILT_IN_KEYS,
+            ...Object.keys(state.customTasks),
+            ...state.rows.filter(r => r.type === 'special').map(r => r.task)
+        ]);
+
+        const saved = Store.getJSON(STORAGE_KEYS.visibility, null);
+        const hasSaved = !!saved && typeof saved === 'object' && !Array.isArray(saved);
+
+        const withEntries = new Set();
+        if (!hasSaved && hadSavedRows) {
+            state.rows.forEach(row => {
+                if (row.visible && rowHasEntry(row)) withEntries.add(visibilityKeyFor(row));
+            });
+        }
+
+        names.forEach(name => {
+            state.visibility[name] = (hasSaved && name in saved)
+                ? !!saved[name]
+                : !!defaults[name] || withEntries.has(name);
+        });
+
+        Log.debug('visibility restored', { hasSaved, hadSavedRows, visibility: state.visibility });
     }
 
     /* =================================================================
@@ -967,6 +1020,7 @@
 
             saveDeletedBuiltIns();
             applyBuiltInDeletions();
+            saveVisibility();
             renderTable();
             return;
         }
@@ -1053,6 +1107,7 @@
             state.visibility[key] = !state.visibility[key];
             toggleBtn.classList.toggle('active', state.visibility[key]);
             Log.debug('toggle', key, state.visibility[key]);
+            saveVisibility();
             renderTable();
             return;
         }
@@ -2276,7 +2331,8 @@
             loadCustomTasks();
             loadDeletedBuiltIns();
             state.rows = buildDefaultRows();
-            loadSavedProduction();
+            const hadSavedRows = loadSavedProduction();
+            restoreVisibility(hadSavedRows);
         });
 
         safeInit('task buttons', initTaskButtons);
