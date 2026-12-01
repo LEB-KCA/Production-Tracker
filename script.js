@@ -1828,10 +1828,11 @@
         if (!rawInput || !output) return;
 
         rawInput.addEventListener('input', () => {
+            // A comma goes between items that are on separate lines
+            // and/or separated by spaces (any run of whitespace).
             output.innerText = rawInput.value
-                .split('\n')
-                .map(line => line.trim())
-                .filter(line => line.length > 0)
+                .split(/\s+/)
+                .filter(item => item.length > 0)
                 .join(', ');
         });
 
