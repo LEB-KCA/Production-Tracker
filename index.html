@@ -88,6 +88,16 @@
                 </div>
 
 
+                <!-- Table header on/off (hide it when you only use special tasks) -->
+                <div class="header-option">
+                    <button type="button" class="toggle-btn active" id="tableHeaderBtn"
+                        aria-pressed="true"
+                        title="Show or hide the main table header (Task / Items / Time / Merchant / Rate / Status)">
+                        TABLE HEADER
+                    </button>
+                </div>
+
+
                 <!-- Theme -->
                 <div class="theme-picker" role="group" aria-label="Color theme">
 
@@ -488,7 +498,7 @@
             <div class="tool-card calculator-card" id="calculatorCard">
 
                 <h3>
-                    --KALKYOLATER--
+                    Calculator
                 </h3>
 
                 <div class="tool-content">
@@ -522,6 +532,10 @@
                         <button class="action-btn calc-btn " data-calc-action="dot" type="button">.</button>
                         <button class="action-btn calc-btn calc-equals" data-calc-action="equals" type="button" title="Equals (Enter)">=</button>
                         </div>
+
+                        <label class="calc-hint">
+                            --KALKYOLATER--
+                        </label>
 
                     </div>
 

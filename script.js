@@ -59,7 +59,8 @@
         screenshotLayout: 'productionTrackerScreenshotLayout',
         theme: 'productionTrackerTheme',
         notes: 'productionTrackerNotes',
-        visibility: 'productionTrackerVisibility'
+        visibility: 'productionTrackerVisibility',
+        hideHeader: 'productionTrackerHideHeader'
     });
     const DEBUG_KEY = 'productionTrackerDebug';
 
@@ -2154,6 +2155,29 @@
      * 16. THEME
      * ================================================================= */
 
+    // Hides the main table header (Task / Items / Time ...). Useful when
+    // only special tasks are shown, since they bring their own headers.
+    // The choice is saved, and the screenshot copies the hidden state.
+    function initTableHeader() {
+        const button = $('tableHeaderBtn');
+        const head = document.querySelector('.prod-table thead');
+        if (!button || !head) return;
+
+        function apply(show) {
+            head.style.display = show ? '' : 'none';
+            button.classList.toggle('active', show);
+            button.setAttribute('aria-pressed', String(show));
+        }
+
+        apply(Store.getRaw(STORAGE_KEYS.hideHeader) !== '1');
+
+        button.addEventListener('click', () => {
+            const show = head.style.display === 'none';
+            apply(show);
+            Store.setRaw(STORAGE_KEYS.hideHeader, show ? '0' : '1');
+        });
+    }
+
     function initTheme() {
         const swatches = document.querySelectorAll('.theme-swatch');
 
@@ -2323,6 +2347,7 @@
 
     function init() {
         safeInit('theme', initTheme);
+        safeInit('table header toggle', initTableHeader);
         safeInit('production date', initProductionDate);
         safeInit('shift name', initShiftName);
         safeInit('shift selector', initShiftSelector);
