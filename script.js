@@ -2239,7 +2239,7 @@
                 confirmLabel: 'COPY',
                 bodyHtml: text
                     ? '<textarea id="trackingText" rows="14" spellcheck="false" wrap="off"></textarea>' +
-                      '<label>Values are separated by tabs, so each one pastes into its own cell.</label>'
+                      '<label>Copy & paste for tracking.</label>'
                     : '<p>Nothing to list yet. Enter a merchant, items or time first.</p>',
                 onSubmit: overlay => {
                     const box = overlay.querySelector('#trackingText');
