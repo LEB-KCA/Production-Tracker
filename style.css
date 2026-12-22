@@ -1445,3 +1445,28 @@ input.no-spinner::-webkit-inner-spin-button {
         padding: 12px 0;
     }
 }
+
+
+/* ---- tracking list dialog ---- */
+
+#trackingOverlay .modal-box {
+    width: 560px;
+}
+
+#trackingText {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    background: var(--surface-deep);
+    color: var(--input-text);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    tab-size: 4;
+}
+
+.header-option {
+    display: flex;
+    gap: 6px;
+}

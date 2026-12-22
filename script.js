@@ -1189,7 +1189,8 @@
 
             if (e.key === 'Enter' &&
                 e.target.tagName !== 'BUTTON' &&
-                e.target.tagName !== 'SELECT') {
+                e.target.tagName !== 'SELECT' &&
+                e.target.tagName !== 'TEXTAREA') {
                 submit();
             }
         });
@@ -2178,6 +2179,94 @@
         });
     }
 
+    /* =================================================================
+     * TRACKING LIST
+     * Builds text to paste into a tracking sheet. Per task:
+     *   Task name
+     *   <blank line>
+     *   Merchant - 123456 <TAB> items <TAB> time
+     * Tabs (not spaces) make each value land in its own spreadsheet cell.
+     * ================================================================= */
+
+    function buildTrackingText() {
+        const num = value => {
+            const shown = numberDisplay(value);
+            return shown === '' ? '' : String(shown);
+        };
+        const sections = [];
+
+        getRowGroups().forEach(group => {
+            const items = group.items.filter(item => item.row.visible);
+            if (!items.length || !isRowEnabled(items[0].row)) return;
+
+            const lines = [];
+
+            items.forEach(({ row }) => {
+                if (row.type === 'subtotal') return;
+
+                let cells;
+                if (row.type === 'special') {
+                    cells = (row.values || []).map(v => String(v === undefined || v === null ? '' : v).trim());
+                } else if (row.type === 'datadog') {
+                    cells = [row.task, num(row.items), num(row.time)];
+                } else {
+                    cells = [String(row.merchant || '').trim(), num(row.items), num(row.time)];
+                }
+
+                // Skip rows nothing was entered in
+                const hasEntry = row.type === 'datadog'
+                    ? (cells[1] || cells[2])
+                    : cells.some(c => c !== '');
+                if (hasEntry) lines.push(cells.join('\t'));
+            });
+
+            if (lines.length) sections.push(group.name + '\n\n' + lines.join('\n'));
+        });
+
+        return sections.join('\n\n');
+    }
+
+    function initTrackingList() {
+        const button = $('trackingBtn');
+        if (!button) return;
+
+        button.addEventListener('click', () => {
+            const text = buildTrackingText();
+
+            const modal = openModal({
+                id: 'trackingOverlay',
+                title: 'Tracking list',
+                confirmLabel: 'COPY',
+                bodyHtml: text
+                    ? '<textarea id="trackingText" rows="14" spellcheck="false" wrap="off"></textarea>' +
+                      '<label>Values are separated by tabs, so each one pastes into its own cell.</label>'
+                    : '<p>Nothing to list yet. Enter a merchant, items or time first.</p>',
+                onSubmit: overlay => {
+                    const box = overlay.querySelector('#trackingText');
+                    if (!box) return null;
+
+                    navigator.clipboard.writeText(box.value).then(
+                        () => alert('Tracking list copied!'),
+                        error => {
+                            Log.error('Clipboard write failed', error);
+                            alert('Could not copy. Select the text and press Ctrl+C.');
+                        }
+                    );
+                    return null;
+                }
+            });
+
+            if (modal) {
+                const box = modal.overlay.querySelector('#trackingText');
+                if (box) {
+                    box.value = text;
+                    box.focus();
+                    box.select();
+                }
+            }
+        });
+    }
+
     function initTheme() {
         const swatches = document.querySelectorAll('.theme-swatch');
 
@@ -2347,6 +2436,7 @@
 
     function init() {
         safeInit('theme', initTheme);
+        safeInit('tracking list', initTrackingList);
         safeInit('table header toggle', initTableHeader);
         safeInit('production date', initProductionDate);
         safeInit('shift name', initShiftName);
